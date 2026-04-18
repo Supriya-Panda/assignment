@@ -1,0 +1,96 @@
+*.conda
+*.history
+ANSWER.md
+*reset_database.sh
+*.venv*
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environment
+venv/
+env/
+ENV/
+.venv/
+
+# Environment variables
+.env
+.env.*
+
+# Django stuff
+*.log
+local_settings.py
+db.sqlite3
+db.sqlite3-journal
+
+# Static files (if collected)
+staticfiles/
+media/
+
+# Migrations (optional - usually keep them)
+# */migrations/
+# !*/migrations/__init__.py
+
+# PyCharm
+.idea/
+
+# VS Code
+.vscode/
+
+# Mac system files
+.DS_Store
+
+# Windows system files
+Thumbs.db
+
+# Test / coverage reports
+htmlcov/
+.coverage
+.coverage.*
+.pytest_cache/
+nosetests.xml
+coverage.xml
+*.cover
+.hypothesis/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Build files
+build/
+dist/
+*.egg-info/
+
+# Node modules (if using frontend)
+node_modules/
+
+# Celery
+celerybeat-schedule
+celerybeat.pid
+
+# Redis dump
+dump.rdb
+
+# Gunicorn
+gunicorn.pid
+
+# Docker
+*.pid
+
+# Secrets
+secrets.json
+
+# mypy
+.mypy_cache/
+
+# cache
+.cache/
+
+# compiled static
+static/CACHE/
+
+# Translation files
+*.mo
+*.po
