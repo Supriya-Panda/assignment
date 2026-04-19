@@ -45,7 +45,29 @@ class InventoryListCreateView(APIView):
         return Response(serializer.data, status=200)
 
     def get_queryset(self):
-        return self.queryset.all()
+        offset = self.request.query_params.get("offset")
+        limit = self.request.query_params.get("limit")
+
+        try:
+            offset = int(offset) if offset is not None else 0
+        except (ValueError, TypeError):
+            offset = 0
+
+        try:
+            limit = int(limit) if limit is not None else 3
+        except (ValueError, TypeError):
+            limit = 3
+
+        if offset < 0:
+            offset = 0
+        if limit <= 0:
+            limit = 3
+        if limit > 3:
+            limit = 3
+
+        return self.queryset.all()[offset : offset + limit]
+
+
 
 
 class InventoryRetrieveUpdateDestroyView(APIView):
