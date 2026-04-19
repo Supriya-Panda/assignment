@@ -33,6 +33,22 @@ class OrderTagsOnOrderView(APIView):
         serializer = self.serializer_class(tags, many=True)
         return Response(serializer.data, status=200)
 
+
+class OrdersOnTagView(APIView):
+    queryset = OrderTag.objects.all()
+    serializer_class = OrderSerializer
+
+    def get(self, request: Request, *args, **kwargs) -> Response:
+        try:
+            tag = self.queryset.get(id=kwargs["id"])
+        except OrderTag.DoesNotExist:
+            return Response({"error": "Tag not found"}, status=404)
+
+        orders = tag.orders.all()
+        serializer = self.serializer_class(orders, many=True)
+        return Response(serializer.data, status=200)
+
+
 class DeactivateOrderView(APIView):
     queryset = Order.objects.all()
     serializer_class = OrderSerializer
@@ -53,6 +69,8 @@ class DeactivateOrderView(APIView):
 
         serializer = self.serializer_class(order)
         return Response(serializer.data)
+
+
 class OrderListBetweenDatesView(APIView):
     queryset = Order.objects.all()
     serializer_class = OrderSerializer

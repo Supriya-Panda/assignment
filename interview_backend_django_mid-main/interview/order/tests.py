@@ -257,4 +257,140 @@ class OrderTagsOnOrderViewTest(TestCase):
         self.assertEqual(response.status_code, 404)
         self.assertIn("error", response.data)
         
+class OrdersOnTagViewTest(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        self.inventory_type = InventoryType.objects.create(name="Movie")
+        self.language = InventoryLanguage.objects.create(name="English")
+        self.inventory = Inventory.objects.create(
+            name="Test Movie",
+            type=self.inventory_type,
+            language=self.language,
+            metadata={"year": 2023},
+        )
+
+        self.tag = OrderTag.objects.create(name="Action")
+        self.order_1 = Order.objects.create(
+            inventory=self.inventory,
+            start_date="2023-01-01",
+            embargo_date="2023-03-01",
+        )
+        self.order_2 = Order.objects.create(
+            inventory=self.inventory,
+            start_date="2023-04-01",
+            embargo_date="2023-06-01",
+        )
+        self.order_1.tags.add(self.tag)
+
+    def test_list_orders_for_tag(self):
+        response = self.client.get(f"/orders/tags/{self.tag.id}/orders/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["id"], self.order_1.id)
+
+    def test_list_orders_for_tag_with_no_orders(self):
+        empty_tag = OrderTag.objects.create(name="Drama")
+        response = self.client.get(f"/orders/tags/{empty_tag.id}/orders/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_list_orders_for_missing_tag(self):
+        response = self.client.get("/orders/tags/99999/orders/")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertIn("error", response.data)
+
+    def test_list_orders_for_tag_includes_order_fields(self):
+        response = self.client.get(f"/orders/tags/{self.tag.id}/orders/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertGreater(len(response.data), 0)
+        self.assertIn("inventory", response.data[0])
+        self.assertIn("start_date", response.data[0])
+        self.assertIn("embargo_date", response.data[0])
+        self.assertIn("tags", response.data[0])
+        self.assertIn("is_active", response.data[0])
+
+    def test_list_orders_for_tag_does_not_include_other_orders(self):
+        response = self.client.get(f"/orders/tags/{self.tag.id}/orders/")
+
+        self.assertEqual(response.status_code, 200)
+        ids = [order["id"] for order in response.data]
+        self.assertNotIn(self.order_2.id, ids)
+
+    def test_list_orders_for_tag_invalid_id(self):
+        response = self.client.get("/orders/tags/invalid/orders/")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertIn("error", response.data)
+
+    def test_list_orders_for_tag_returns_full_order_data(self):
+        response = self.client.get(f"/orders/tags/{self.tag.id}/orders/")
+
+        self.assertEqual(response.status_code, 200)
+        item = response.data[0]
+        self.assertIn("id", item)
+        self.assertIn("inventory", item)
+        self.assertIn("start_date", item)
+        self.assertIn("embargo_date", item)
+        self.assertIn("tags", item)
+        self.assertIn("is_active", item)
+
+    def test_list_orders_for_tag_multiple_orders(self):
+        self.order_2.tags.add(self.tag)
+        response = self.client.get(f"/orders/tags/{self.tag.id}/orders/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 2)
+        response = self.client.get(
+            "/orders/between-dates/?start_date=invalid&embargo_date=2023-04-01"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_list_orders_between_dates_invalid_embargo_date(self):
+        """Test with invalid embargo_date format"""
+        response = self.client.get(
+            "/orders/between-dates/?start_date=2023-01-01&embargo_date=invalid"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_list_orders_between_dates_response_structure(self):
+        """Test that response has correct structure"""
+        response = self.client.get(
+            "/orders/between-dates/?start_date=2023-01-01&embargo_date=2023-04-01"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertGreater(len(response.data), 0)
+
+        item = response.data[0]
+        self.assertIn("id", item)
+        self.assertIn("inventory", item)
+        self.assertIn("start_date", item)
+        self.assertIn("embargo_date", item)
+        self.assertIn("tags", item)
+        self.assertIn("is_active", item)
+
+    def test_list_orders_between_dates_exact_match(self):
+        """Test with exact date match"""
+        response = self.client.get(
+            "/orders/between-dates/?start_date=2023-06-01&embargo_date=2023-07-01"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 1)
+        self.assertEqual(response.data[0]["id"], self.order_3.id)
+
+    def test_list_orders_between_dates_no_parameters(self):
+        """Test without any date parameters"""
+        response = self.client.get("/orders/between-dates/")
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 4)
     

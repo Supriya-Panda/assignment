@@ -3,6 +3,7 @@ from interview.order.views import (
     OrderListCreateView,
     OrderTagListCreateView,
     OrderTagsOnOrderView,
+    OrdersOnTagView,
     DeactivateOrderView,
     OrderListBetweenDatesView
 )
@@ -23,6 +24,11 @@ urlpatterns = [
         "<int:id>/tags/",
         OrderTagsOnOrderView.as_view(),
         name="order-tags",
+    ),
+    path(
+        "tags/<int:id>/orders/",
+        OrdersOnTagView.as_view(),
+        name="orders-on-tag",
     ),
     path("tags/", OrderTagListCreateView.as_view(), name="order-detail"),
     path("", OrderListCreateView.as_view(), name="order-list"),
