@@ -42,10 +42,7 @@ INSTALLED_APPS = [
     "interview.core",
     "interview.inventory",
     "interview.order",
-    "interview.profiles",
 ]
-
-AUTH_USER_MODEL = "profiles.UserProfile"
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
@@ -84,11 +81,11 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": "postgres",
-        "USER": "postgres",
-        "PASSWORD": "admin",
+        "NAME": "tmt_interview",
+        "USER": "docker",
+        "PASSWORD": "docker",
         "HOST": "127.0.0.1",
-        "PORT": "5434",
+        "PORT": "5444",
     }
 }
 

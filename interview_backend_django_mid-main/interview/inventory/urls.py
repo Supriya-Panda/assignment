@@ -3,7 +3,6 @@ from interview.inventory.views import (
     InventoryLanguageListCreateView,
     InventoryLanguageRetrieveUpdateDestroyView,
     InventoryListCreateView,
-    InventoryListAfterDateView,
     InventoryRetrieveUpdateDestroyView,
     InventoryTagListCreateView,
     InventoryTagRetrieveUpdateDestroyView,
@@ -41,6 +40,5 @@ urlpatterns = [
     ),
     path("tags/", InventoryTagListCreateView.as_view(), name="inventory-tags-list"),
     path("types/", InventoryTypeListCreateView.as_view(), name="inventory-types-list"),
-    path("after-date/", InventoryListAfterDateView.as_view(), name="inventory-after-date"),
     path("", InventoryListCreateView.as_view(), name="inventory-list"),
 ]
