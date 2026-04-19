@@ -81,11 +81,11 @@ WSGI_APPLICATION = "config.wsgi.application"
 DATABASES = {
     "default": {
         "ENGINE": "django.db.backends.postgresql",
-        "NAME": "tmt_interview",
-        "USER": "docker",
-        "PASSWORD": "docker",
+        "NAME": "postgres",
+        "USER": "postgres",
+        "PASSWORD": "admin",
         "HOST": "127.0.0.1",
-        "PORT": "5444",
+        "PORT": "5434",
     }
 }
 

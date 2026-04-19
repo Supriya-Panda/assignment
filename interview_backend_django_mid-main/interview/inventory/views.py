@@ -1,3 +1,5 @@
+from datetime import datetime
+from django.db.models import QuerySet
 from rest_framework.response import Response
 from rest_framework.request import Request
 from rest_framework.views import APIView
@@ -27,7 +29,8 @@ class InventoryListCreateView(APIView):
         except Exception as e:
             return Response({"error": str(e)}, status=400)
 
-        request.data["metadata"] = metadata.dict()
+        request.data["metadata"] = metadata.model_dump(mode="json")
+        
         serializer = self.serializer_class(data=request.data)
         if not serializer.is_valid():
             return Response(serializer.errors, status=400)
@@ -231,3 +234,25 @@ class InventoryTypeRetrieveUpdateDestroyView(APIView):
 
     def get_queryset(self, **kwargs):
         return self.queryset.get(**kwargs)
+
+class InventoryListAfterDateView(APIView):
+    queryset = Inventory.objects.all()
+    serializer_class = InventorySerializer
+
+    def get(self, request: Request, *args, **kwargs) -> Response:
+        queryset = self.get_queryset()
+        serializer = self.serializer_class(queryset, many=True)
+        return Response(serializer.data, status=200)
+
+    def get_queryset(self) -> QuerySet:
+        date_str = self.request.query_params.get("date")
+        
+        if not date_str:
+            return self.queryset.all()
+        
+        try:
+            date = datetime.fromisoformat(date_str).date()
+            return self.queryset.filter(created_at__date__gt=date)
+        except ValueError:
+            return self.queryset.none()
+

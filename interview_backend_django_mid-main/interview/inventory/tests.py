@@ -1,0 +1,116 @@
+from datetime import datetime, timedelta
+
+from django.test import TestCase
+from django.utils import timezone
+from rest_framework.test import APIClient
+
+from interview.inventory.models import Inventory, InventoryLanguage, InventoryType
+
+
+class InventoryListAfterDateViewTest(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+        
+        self.inventory_type = InventoryType.objects.create(name="Movie")
+        
+        self.language = InventoryLanguage.objects.create(name="English")
+        
+        self.today = timezone.now()
+        self.yesterday = self.today - timedelta(days=1)
+        self.two_days_ago = self.today - timedelta(days=2)
+        self.three_days_ago = self.today - timedelta(days=3)
+        
+        self.inventory_old = Inventory.objects.create(
+            name="Old Movie",
+            type=self.inventory_type,
+            language=self.language,
+            metadata={"year": 2020},
+        )
+        Inventory.objects.filter(id=self.inventory_old.id).update(
+            created_at=self.three_days_ago
+        )
+        
+        self.inventory_2days = Inventory.objects.create(
+            name="2 Days Ago Movie",
+            type=self.inventory_type,
+            language=self.language,
+            metadata={"year": 2021},
+        )
+        Inventory.objects.filter(id=self.inventory_2days.id).update(
+            created_at=self.two_days_ago
+        )
+        
+        self.inventory_yesterday = Inventory.objects.create(
+            name="Yesterday Movie",
+            type=self.inventory_type,
+            language=self.language,
+            metadata={"year": 2022},
+        )
+        Inventory.objects.filter(id=self.inventory_yesterday.id).update(
+            created_at=self.yesterday
+        )
+        
+        self.inventory_today = Inventory.objects.create(
+            name="Today Movie",
+            type=self.inventory_type,
+            language=self.language,
+            metadata={"year": 2023},
+        )
+
+    def test_inventory_after_date_with_valid_date(self):
+        """Test listing inventory items created after a specific date"""
+        date_str = self.two_days_ago.date().isoformat()
+        response = self.client.get(f"/inventory/after-date/?date={date_str}")
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 2)
+        names = [item["name"] for item in response.data]
+        self.assertIn("Yesterday Movie", names)
+        self.assertIn("Today Movie", names)
+
+    def test_inventory_after_date_no_date_parameter(self):
+        """Test listing all inventory items when no date is provided"""
+        response = self.client.get("/inventory/after-date/")
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 4)
+
+    def test_inventory_after_date_with_invalid_date_format(self):
+        """Test with invalid date format"""
+        response = self.client.get("/inventory/after-date/?date=invalid-date")
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_inventory_after_date_with_future_date(self):
+        """Test with a future date"""
+        future_date = (self.today + timedelta(days=10)).date().isoformat()
+        response = self.client.get(f"/inventory/after-date/?date={future_date}")
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_inventory_after_date_with_old_date(self):
+        """Test with a very old date"""
+        old_date = (self.three_days_ago - timedelta(days=10)).date().isoformat()
+        response = self.client.get(f"/inventory/after-date/?date={old_date}")
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 4)
+
+    def test_inventory_after_date_serializer_structure(self):
+        """Test that returned data has the correct structure"""
+        date_str = self.two_days_ago.date().isoformat()
+        response = self.client.get(f"/inventory/after-date/?date={date_str}")
+        
+        self.assertEqual(response.status_code, 200)
+        self.assertGreater(len(response.data), 0)
+        
+        item = response.data[0]
+        self.assertIn("id", item)
+        self.assertIn("name", item)
+        self.assertIn("type", item)
+        self.assertIn("language", item)
+        self.assertIn("tags", item)
+        self.assertIn("metadata", item)
+
