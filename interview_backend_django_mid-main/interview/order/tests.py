@@ -132,3 +132,90 @@ class DeactivateOrderViewTest(TestCase):
         self.assertFalse(self.order_active.is_active)
 
 
+class OrderListBetweenDatesViewTest(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+        self.inventory_type = InventoryType.objects.create(name="Movie")
+
+        self.language = InventoryLanguage.objects.create(name="English")
+
+        self.inventory = Inventory.objects.create(
+            name="Test Movie",
+            type=self.inventory_type,
+            language=self.language,
+            metadata={"year": 2023},
+        )
+
+       
+        self.order_1 = Order.objects.create(
+            inventory=self.inventory,
+            start_date="2023-01-01",
+            embargo_date="2023-03-01",
+        )
+
+        self.order_2 = Order.objects.create(
+            inventory=self.inventory,
+            start_date="2023-02-01",
+            embargo_date="2023-04-01",
+        )
+
+        self.order_3 = Order.objects.create(
+            inventory=self.inventory,
+            start_date="2023-05-01",
+            embargo_date="2023-07-01",
+        )
+
+        self.order_4 = Order.objects.create(
+            inventory=self.inventory,
+            start_date="2023-06-01",
+            embargo_date="2023-08-01",
+        )
+
+    def test_list_orders_between_dates_inclusive(self):
+        """Test listing orders between specific dates (inclusive)"""
+        response = self.client.get(
+            "/orders/between-dates/?start_date=2023-01-01&embargo_date=2023-04-01"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 2)
+        ids = [item["id"] for item in response.data]
+        self.assertIn(self.order_1.id, ids)
+        self.assertIn(self.order_2.id, ids)
+
+    def test_list_orders_between_dates_no_matches(self):
+        """Test listing orders with date range that has no matches"""
+        response = self.client.get(
+            "/orders/between-dates/?start_date=2023-09-01&embargo_date=2023-11-01"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 0)
+
+    def test_list_orders_between_dates_all_match(self):
+        """Test listing orders with wide date range"""
+        response = self.client.get(
+            "/orders/between-dates/?start_date=2023-01-01&embargo_date=2023-08-01"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 4)
+
+    def test_list_orders_between_dates_missing_start_date(self):
+        """Test with missing start_date parameter"""
+        response = self.client.get(
+            "/orders/between-dates/?embargo_date=2023-04-01"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 4)
+
+    def test_list_orders_between_dates_missing_embargo_date(self):
+        """Test with missing embargo_date parameter"""
+        response = self.client.get(
+            "/orders/between-dates/?start_date=2023-01-01"
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(len(response.data), 4)

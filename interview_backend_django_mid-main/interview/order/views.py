@@ -38,3 +38,30 @@ class DeactivateOrderView(APIView):
 
         serializer = self.serializer_class(order)
         return Response(serializer.data)
+class OrderListBetweenDatesView(APIView):
+    queryset = Order.objects.all()
+    serializer_class = OrderSerializer
+
+    def get(self, request: Request, *args, **kwargs) -> Response:
+        queryset = self.get_queryset()
+        serializer = self.serializer_class(queryset, many=True)
+        return Response(serializer.data, status=200)
+
+    def get_queryset(self) -> QuerySet:
+        start_date_str = self.request.query_params.get("start_date")
+        embargo_date_str = self.request.query_params.get("embargo_date")
+
+        if not start_date_str or not embargo_date_str:
+            return self.queryset.all()
+
+        try:
+            start_date = datetime.fromisoformat(start_date_str).date()
+            embargo_date = datetime.fromisoformat(embargo_date_str).date()
+
+            return self.queryset.filter(
+                start_date__gte=start_date,
+                embargo_date__lte=embargo_date,
+            )
+        except ValueError:
+            return self.queryset.none()
+        
