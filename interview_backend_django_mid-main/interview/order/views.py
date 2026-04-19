@@ -1,5 +1,9 @@
-from django.shortcuts import render
+from datetime import datetime
+from django.db.models import QuerySet
 from rest_framework import generics
+from rest_framework.response import Response
+from rest_framework.request import Request
+from rest_framework.views import APIView
 
 from interview.order.models import Order, OrderTag
 from interview.order.serializers import OrderSerializer, OrderTagSerializer
@@ -13,3 +17,24 @@ class OrderListCreateView(generics.ListCreateAPIView):
 class OrderTagListCreateView(generics.ListCreateAPIView):
     queryset = OrderTag.objects.all()
     serializer_class = OrderTagSerializer
+
+class DeactivateOrderView(APIView):
+    queryset = Order.objects.all()
+    serializer_class = OrderSerializer
+
+    def get_object(self):
+        return self.queryset.get(id=self.kwargs["id"])
+
+    def patch(self, request, *args, **kwargs):
+        order = self.get_object()
+
+        if "is_active" not in request.data:
+            return Response(
+                {"error": "is_active field is required"}, status=400
+            )
+
+        order.is_active = request.data["is_active"]
+        order.save()
+
+        serializer = self.serializer_class(order)
+        return Response(serializer.data)
